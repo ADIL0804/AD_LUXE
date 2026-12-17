@@ -1,1 +1,99 @@
-[]
+[
+  {
+    "id": "veste-sport-zippee",
+    "name": "Veste de sport zippée ajustée",
+    "price": 130,
+    "category": "vestes",
+    "description": "Une veste de sport à la coupe ajustée qui dessine joliment la silhouette. Col montant, zip sur toute la longueur, coutures galbantes et bas arrondi : elle reste en place pendant l’effort et se porte aussi bien à la salle qu’en ville. Les passe-pouces aux poignets gardent les manches bien en place pendant vos séances de sport, de yoga ou de marche.",
+    "details": [
+      "Coupe près du corps, bas arrondi",
+      "Col montant et zip pleine longueur",
+      "Passe-pouces aux poignets",
+      "Matière stretch douce et légère",
+      "Disponible en 5 couleurs, du S au XL"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "variants": [
+      {
+        "color": "Noir",
+        "hex": "#1A1A1E",
+        "image": "/assets/products/articles/veste-sport-zippee/noir-1.webp",
+        "images": [
+          "/assets/products/articles/veste-sport-zippee/noir-1.webp",
+          "/assets/products/articles/veste-sport-zippee/noir-2.webp"
+        ],
+        "stock": {
+          "S": 10,
+          "M": 10,
+          "L": 10,
+          "XL": 10
+        }
+      },
+      {
+        "color": "Gris bleu",
+        "hex": "#7E8494",
+        "image": "/assets/products/articles/veste-sport-zippee/gris-bleu-1.webp",
+        "images": [
+          "/assets/products/articles/veste-sport-zippee/gris-bleu-1.webp",
+          "/assets/products/articles/veste-sport-zippee/gris-bleu-2.webp"
+        ],
+        "stock": {
+          "S": 10,
+          "M": 10,
+          "L": 10,
+          "XL": 10
+        }
+      },
+      {
+        "color": "Bleu roi",
+        "hex": "#3F5BB0",
+        "image": "/assets/products/articles/veste-sport-zippee/bleu-roi-1.webp",
+        "images": [
+          "/assets/products/articles/veste-sport-zippee/bleu-roi-1.webp",
+          "/assets/products/articles/veste-sport-zippee/bleu-roi-2.webp"
+        ],
+        "stock": {
+          "S": 10,
+          "M": 10,
+          "L": 10,
+          "XL": 10
+        }
+      },
+      {
+        "color": "Rose",
+        "hex": "#E3A0CC",
+        "image": "/assets/products/articles/veste-sport-zippee/rose-1.webp",
+        "images": [
+          "/assets/products/articles/veste-sport-zippee/rose-1.webp",
+          "/assets/products/articles/veste-sport-zippee/rose-2.webp"
+        ],
+        "stock": {
+          "S": 10,
+          "M": 10,
+          "L": 10,
+          "XL": 10
+        }
+      },
+      {
+        "color": "Marron",
+        "hex": "#5A3A2E",
+        "image": "/assets/products/articles/veste-sport-zippee/marron-1.webp",
+        "images": [
+          "/assets/products/articles/veste-sport-zippee/marron-1.webp",
+          "/assets/products/articles/veste-sport-zippee/marron-2.webp"
+        ],
+        "stock": {
+          "S": 10,
+          "M": 10,
+          "L": 10,
+          "XL": 10
+        }
+      }
+    ]
+  }
+]

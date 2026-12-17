@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#85051b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>Articles du site — AD LUXE</title>
+  <link rel="stylesheet" href="articles.css?v=2">
+  <script src="articles.js?v=1" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="./">‹ Gestion</a>
+    <img src="logo.svg" alt="AD LUXE" class="logo">
+    <button type="button" class="ghost" id="btn-settings" aria-label="Connexion au site">⚙︎</button>
+  </header>
+
+  <main id="app">
+    <section id="view-list">
+      <div class="head">
+        <div>
+          <h1>Articles du site</h1>
+          <p class="muted" id="status-line">Chargement…</p>
+        </div>
+        <button type="button" class="primary" id="btn-new">+ Nouvel article</button>
+      </div>
+      <div id="list" class="list"></div>
+      <div class="publish-bar" id="publish-bar" hidden>
+        <span id="pending-text">Modifications non publiées</span>
+        <button type="button" class="primary" id="btn-publish">Publier sur le site</button>
+      </div>
+    </section>
+
+    <section id="view-edit" hidden>
+      <div class="head">
+        <h1 id="edit-title">Nouvel article</h1>
+        <button type="button" class="ghost" id="btn-cancel">Annuler</button>
+      </div>
+      <form id="form" novalidate>
+        <div class="card">
+          <label>Nom de l’article<input id="f-name" required placeholder="Ex. Veste de sport zippée ajustée"></label>
+          <div class="row2">
+            <label>Prix (DH)<input id="f-price" type="number" min="0" inputmode="numeric" placeholder="130"></label>
+            <label>Ancien prix (promo, facultatif)<input id="f-old" type="number" min="0" inputmode="numeric"></label>
+          </div>
+          <label>Catégorie
+            <select id="f-cat">
+              <option value="ensembles">Ensembles</option>
+              <option value="vestes">Vestes</option>
+              <option value="tops">Tops</option>
+              <option value="pantalons">Pantalons</option>
+              <option value="jupes">Jupes</option>
+              <option value="robes">Robes</option>
+              <option value="jeans">Jeans</option>
+              <option value="sport">Sport</option>
+            </select>
+          </label>
+          <label>Description<textarea id="f-desc" rows="4" placeholder="Coupe, matière, comment la porter…"></textarea></label>
+          <label>Points forts (un par ligne, facultatif)<textarea id="f-details" rows="3" placeholder="Col montant&#10;Matière stretch"></textarea></label>
+          <label>Tailles (séparées par des espaces)<input id="f-sizes" placeholder="S M L XL"></label>
+          <label class="check"><input type="checkbox" id="f-active" checked> Visible sur le site</label>
+        </div>
+
+        <div class="head small">
+          <h2>Couleurs, photos et stock</h2>
+          <button type="button" class="ghost" id="btn-add-color">+ Couleur</button>
+        </div>
+        <p class="muted">Première photo = photo principale. Mettez 0 dans une taille épuisée : elle s’affiche avec ❌ sur le site.</p>
+        <div id="colors"></div>
+
+        <div class="actions">
+          <button type="button" class="danger ghost" id="btn-delete" hidden>Supprimer l’article</button>
+          <button type="submit" class="primary">Enregistrer</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="dlg-settings">
+    <form method="dialog" class="dlg">
+      <h2>Connexion au site</h2>
+      <p class="muted">Pour publier depuis cette app, collez une clé GitHub « fine-grained » limitée au dépôt <b>ADIL0804/AD_LUXE</b>, avec la permission <b>Contents : Read and write</b>. Elle reste sur cet appareil et n’est envoyée qu’à GitHub.</p>
+      <label>Clé GitHub<input id="s-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <label class="check"><input type="checkbox" id="s-remember" checked> Se souvenir sur cet appareil</label>
+      <p class="muted" id="s-state"></p>
+      <div class="actions">
+        <button type="button" class="ghost danger" id="s-clear">Oublier la clé</button>
+        <button type="button" class="primary" id="s-save">Enregistrer</button>
+      </div>
+      <button class="close" value="close" aria-label="Fermer">×</button>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
