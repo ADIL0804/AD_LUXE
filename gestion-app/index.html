@@ -390,7 +390,7 @@ html.dark .sg-link{color:#f3a3b5}
 'use strict';
 /* ============ Données (même clé et même format que la version précédente) ============ */
 const KEY='adluxe-gestion-v1', SAFETY='adluxe-gestion-safety-v1';
-const APP_VERSION='2026.12.17d';
+const APP_VERSION='2026.12.17f';
 const IN_ART=!!(window.claude&&typeof window.claude.use==='function');
 const ASSET_BASE=IN_ART?'./':'/';
 const DEFAULT_SETTINGS={shopName:'AD LUXE',phone:'0644162453',instagram:'@ad_luxe.ma',website:'ad-luxe.ma',address:'',ticketFooter:'Merci de votre visite 💛',defaultAlert:2,feeCasa:20,feeOther:35,monthlyGoal:0,lastBackup:null};
@@ -721,8 +721,8 @@ const BON_ORDER=['nom','categorie','couleur','taille','quantite','cout','prix','
 function bonNum(v){const s=String(v??'').replace(/dh|mad/gi,'').replace(/\s/g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:null}
 function parseBon(txt){txt=String(txt||'').replace(/^\uFEFF/,'').trim();if(!txt)return [];let rows=[];
  if(/^[\[{]/.test(txt)){try{let d=JSON.parse(txt);if(!Array.isArray(d))d=d.lignes||d.items||d.articles||[];rows=d.map(o=>{const m={};for(const [k,v] of Object.entries(o||{})){const nk=norm(k).replace(/[\s-]+/g,'_');const key=Object.keys(BON_COLS).find(c=>BON_COLS[c].includes(nk));if(key)m[key]=v}return m})}catch{return [{err:'Texte JSON illisible.'}]}}
- else{const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));if(!lines.length)return [];const sep=lines[0].includes(';')?';':lines[0].includes('\t')?'\t':',';const cells=l=>l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,'$1'));let order=BON_ORDER,start=0;const head=cells(lines[0]).map(c=>norm(c).replace(/[\s-]+/g,'_'));if(head.some(c=>BON_COLS.nom.includes(c))){order=head.map(c=>Object.keys(BON_COLS).find(k=>BON_COLS[k].includes(c))||'');start=1}
-  rows=lines.slice(start).map(l=>{const c=cells(l),m={};order.forEach((k,i)=>{if(k&&c[i]!==undefined&&c[i]!=='')m[k]=c[i]});return m}).filter(m=>Object.keys(m).length)}
+ else{const lines=txt.replace(/[\u00A0\u202F]/g,' ').replace(/[\uFF1B\u037E]/g,';').split(/\r\n|\r|\n|\u2028|\u2029/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')&&!l.startsWith('```'));if(!lines.length)return [];const sep=lines.some(l=>l.includes(';'))?';':lines.some(l=>l.includes('\t'))?'\t':',';const cells=l=>l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,'$1'));const hk=l=>cells(l).map(c=>norm(c).replace(/[\s-]+/g,'_'));const isHead=l=>{const h=hk(l);return h.some(c=>BON_COLS.nom.includes(c))&&h.some(c=>BON_COLS.quantite.includes(c))};const data=lines.filter(l=>l.includes(sep));const hl=data.find(isHead);const order=hl?hk(hl).map(c=>Object.keys(BON_COLS).find(k=>BON_COLS[k].includes(c))||''):BON_ORDER;
+  rows=data.filter(l=>!isHead(l)).map(l=>{const c=cells(l),m={};order.forEach((k,i)=>{if(k&&c[i]!==undefined&&c[i]!=='')m[k]=c[i]});return m}).filter(m=>Object.keys(m).length)}
  return rows.map(m=>{if(m.err)return m;const r={name:String(m.nom||'').trim(),category:String(m.categorie||'').trim(),color:String(m.couleur||'').trim(),size:String(m.taille||'').trim().toUpperCase(),qty:bonNum(m.quantite),cost:bonNum(m.cout),price:bonNum(m.prix),supplier:String(m.fournisseur||'').trim(),sku:String(m.ref||'').trim()};if(!r.name)r.err='nom manquant';else if(r.qty===null||r.qty<0)r.err='quantité manquante';else r.qty=Math.round(r.qty);return r})}
 function bonMatch(r){return db.products.find(p=>norm(p.name)===norm(r.name)&&norm(p.color)===norm(r.color)&&norm(p.size)===norm(r.size))}
 function bonPreview(rows){if(!rows.length)return '<div class="hint">Colle le texte du bon ou choisis un fichier : l’aperçu s’affiche ici.</div>';const ok=rows.filter(r=>!r.err),bad=rows.length-ok.length,nNew=ok.filter(r=>!bonMatch(r)).length,pcs=sum(ok,r=>r.qty),tot=sum(ok,r=>r.qty*(r.cost??(bonMatch(r)?.cost||0)));
@@ -817,7 +817,10 @@ function installSteps(){return `<ol class="install-steps"><li><b>iPhone / iPad :
 A.dismissInstall=()=>{try{localStorage.setItem('adluxe-install-tip','1')}catch{}const n=document.getElementById('installTip');if(n)n.remove()};
 A.installApp=async()=>{if(!installPrompt){setPage('settings');toast('Suis les étapes « Installer l’application » dans Réglages.');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;render()};
 if(!IN_ART&&navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}
-if(!IN_ART&&'serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if(!IN_ART&&'serviceWorker' in navigator)window.addEventListener('load',()=>{const hadCtrl=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{const check=()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})};document.addEventListener('visibilitychange',check);setInterval(check,30*60*1000)}).catch(()=>{});
+ // Nouvelle version installée : recharger l’app (sauf si une fenêtre est ouverte, alors proposer).
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloaded)return;if(document.getElementById('modalBack')?.classList.contains('open')){const t=document.getElementById('toast');t.innerHTML='Nouvelle version prête. <button class="btn small" onclick="location.reload()">Mettre à jour</button>';t.classList.add('show');return}reloaded=true;location.reload()})});
 window.addEventListener('storage',e=>{if(e.key===KEY){db=load();render()}});
 
 /* ============ Commandes WhatsApp / COD ============ */
