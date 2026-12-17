@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /gestion-app/
 
 Sitemap: https://ad-luxe.ma/sitemap.xml
