@@ -95,5 +95,48 @@
         }
       }
     ]
+  },
+  {
+    "id": "manteau-court-greige",
+    "name": "Manteau court greige",
+    "price": 300,
+    "category": "vestes",
+    "description": "Un manteau court d’une élégance intemporelle, dans un greige doux qui se marie avec toute la garde-robe. Son col montant boutonné protège du froid avec allure, tandis que les boutons foncés contrastés signent une finition raffinée. Sa coupe courte et légèrement ample se porte aussi bien sur un jean qu’avec un pantalon large ou une jupe, pour un look chic au quotidien.",
+    "details": [
+      "Col montant boutonné",
+      "Boutons foncés contrastés",
+      "Coupe courte, légèrement ample",
+      "Deux poches devant",
+      "Pattes de manche boutonnées",
+      "Coloris greige, du XS au XL"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "variants": [
+      {
+        "color": "Greige",
+        "hex": "#CFC5BA",
+        "image": "/assets/products/articles/manteau-court-greige/greige-1.webp",
+        "images": [
+          "/assets/products/articles/manteau-court-greige/greige-1.webp",
+          "/assets/products/articles/manteau-court-greige/greige-2.webp",
+          "/assets/products/articles/manteau-court-greige/greige-3.webp",
+          "/assets/products/articles/manteau-court-greige/greige-4.webp",
+          "/assets/products/articles/manteau-court-greige/greige-5.webp"
+        ],
+        "stock": {
+          "XS": 10,
+          "S": 10,
+          "M": 10,
+          "L": 10,
+          "XL": 10
+        }
+      }
+    ]
   }
 ]
