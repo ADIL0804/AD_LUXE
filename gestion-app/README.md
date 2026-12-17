@@ -13,6 +13,20 @@ Adresse : https://ad-luxe.ma/gestion-app/ (non indexée par Google : `noindex` +
 - Le catalogue des articles est lu depuis `/assets/products/nouvelle-collection/catalog.json` (le même que le site).
 - `articles.html`, `articles.js`, `articles.css` : **Articles du site** (menu « Site internet »). Ajouter / modifier un article avec ses photos par couleur, ses tailles et son stock, puis **Publier sur le site**.
 
+## Importer un bon fournisseur
+
+Stock → **Importer un bon** : colle le texte (ou choisis un fichier CSV/JSON) avec une ligne par article, couleur et taille :
+
+```
+nom;categorie;couleur;taille;quantite;prix_achat;prix_vente;fournisseur;reference
+Ensemble Scarf;Ensembles;Noir;M;3;120;260;Atelier Casa;
+```
+
+- L'aperçu montre les nouvelles variantes et celles qui existent déjà (même nom, couleur et taille : la quantité s'ajoute et le coût moyen est recalculé).
+- Par défaut l'import est aussi enregistré comme réception fournisseur (achats, reste à payer si « Crédit fournisseur »).
+- Les colonnes peuvent être séparées par `;`, `,` ou une tabulation ; sans ligne d'en-tête, l'ordre ci-dessus est utilisé. Les lignes sans nom ou sans quantité sont ignorées.
+- Ensuite on modifie les noms et on ajoute les photos depuis Stock.
+
 ## Articles du site
 
 - Chaque article : nom, prix, catégorie, description, tailles, et pour chaque couleur ses photos (la première est la photo principale) et son stock par taille.
