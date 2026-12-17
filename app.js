@@ -68,7 +68,7 @@
     const color = selected(card);
     const size = selectedSize(card);
     const colorLine = color ? "\nCouleur : " + color : "";
-    const sizeLine = size ? "\nPointure : " + size : "";
+    const sizeLine = size ? "\nTaille : " + size : "";
     const link = card.querySelector(".order-btn");
     const ship = showDelivery();
     availability(link, Boolean(ship));
@@ -83,7 +83,7 @@
     try {
       // Keep the persisted cart limited to articles still offered by the store.
       // Add new official products here when they are launched.
-      const activeProducts = new Map();
+      const activeProducts = new Map((window.ADLUXE_CATALOG?.items || []).map((p) => [p.id, { id: p.id, name: p.name, price: p.price, image: p.image }]));
       const catalog = new Map([...activeProducts, ...cards().map((card) => [card.dataset.productId, product(card)])]);
       const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
       if (!Array.isArray(saved)) return [];
@@ -95,7 +95,7 @@
           ...base,
           color: item.color ? String(item.color) : "",
           size: item.size ? String(item.size) : "",
-          image: String(base.image || ""),
+          image: typeof item.image === "string" && item.image.startsWith("/assets/") ? item.image : String(base.image || ""),
           qty: Math.min(99, Math.max(1, parseInt(item.qty, 10) || 1))
         }];
       });
@@ -104,10 +104,10 @@
 
   function cartRow(item, index) {
     const row = document.createElement("div"); row.className = "adluxe-cart-item";
-    const image = document.createElement("img"); image.src = item.image; image.alt = item.name + (item.color ? " — " + item.color : "") + (item.size ? " — pointure " + item.size : "");
+    const image = document.createElement("img"); image.src = item.image; image.alt = item.name + (item.color ? " — " + item.color : "") + (item.size ? " — taille " + item.size : "");
     const info = document.createElement("div");
     const name = document.createElement("strong"); name.textContent = item.name;
-    const variant = document.createElement("div"); variant.textContent = (item.color ? "Couleur : " + item.color : "") + (item.size ? (item.color ? " · " : "") + "Pointure : " + item.size : "");
+    const variant = document.createElement("div"); variant.textContent = (item.color ? "Couleur : " + item.color : "") + (item.size ? (item.color ? " · " : "") + "Taille : " + item.size : "");
     const price = document.createElement("div"); price.textContent = item.price + " DH × " + item.qty;
     const qty = document.createElement("div"); qty.className = "adluxe-cart-qty";
     const minus = document.createElement("button"); minus.type = "button"; minus.dataset.cartIndex = index; minus.dataset.cartDelta = -1; minus.ariaLabel = "Diminuer la quantité"; minus.textContent = "−";
@@ -138,7 +138,7 @@
     total.textContent = ship ? productsTotal + ship.price + " DH" : productsTotal + " DH + livraison";
     availability(link, Boolean(ship));
     if (!ship) return setWA(link, "Bonjour AD_LUXE, je souhaite commander ces articles. Ville : ");
-    setWA(link, "Bonjour AD_LUXE, je souhaite confirmer cette commande :\n\nRÉCAPITULATIF\nRéférence : " + reference + "\n" + cart.map((item) => item.name + (item.color ? " — " + item.color : "") + (item.size ? " · Pointure " + item.size : "") + " × " + item.qty + " : " + item.price * item.qty + " DH").join("\n") +
+    setWA(link, "Bonjour AD_LUXE, je souhaite confirmer cette commande :\n\nRÉCAPITULATIF\nRéférence : " + reference + "\n" + cart.map((item) => item.name + (item.color ? " — " + item.color : "") + (item.size ? " · Taille " + item.size : "") + " × " + item.qty + " : " + item.price * item.qty + " DH").join("\n") +
       "\n\nTotal produits : " + productsTotal + " DH\nVille : " + ship.city + "\nLivraison : " + ship.price + " DH\nTotal à payer : " + (productsTotal + ship.price) + " DH\nDélai estimé : " + ship.delay + "\nPaiement : à la réception\nÉchange : sous 48h\n\nNom : \nAdresse : \nTéléphone : ");
   }
 
@@ -165,7 +165,7 @@
       thumbs.forEach((button) => { const active = button.dataset.image === image; button.classList.toggle("is-active", active); button.setAttribute("aria-pressed", String(active)); }); colors.forEach((button) => { const active = button.dataset.colorTarget === color; button.classList.toggle("is-active", active); button.setAttribute("aria-pressed", String(active)); }); directMessage(card);
     };
     thumbs.forEach((button) => button.addEventListener("click", () => { pick(button.dataset.color, button.dataset.image); track("select_item", { item_id: card.dataset.productId, item_name: card.dataset.name, item_variant: button.dataset.color }); })); colors.forEach((button) => button.addEventListener("click", () => { pick(button.dataset.colorTarget); track("select_item", { item_id: card.dataset.productId, item_name: card.dataset.name, item_variant: button.dataset.colorTarget }); }));
-    sizes.forEach((button) => button.addEventListener("click", () => { if (!sizeChoice) return; const size = button.dataset.size; sizeChoice.textContent = size; sizes.forEach((other) => { const active = other === button; other.classList.toggle("is-active", active); other.setAttribute("aria-pressed", String(active)); }); directMessage(card); track("select_item", { item_id: card.dataset.productId, item_name: card.dataset.name, item_variant: "Pointure " + size }); }));
+    sizes.forEach((button) => button.addEventListener("click", () => { if (!sizeChoice) return; const size = button.dataset.size; sizeChoice.textContent = size; sizes.forEach((other) => { const active = other === button; other.classList.toggle("is-active", active); other.setAttribute("aria-pressed", String(active)); }); directMessage(card); track("select_item", { item_id: card.dataset.productId, item_name: card.dataset.name, item_variant: "Taille " + size }); }));
     pick(card.dataset.defaultColor);
   }
 

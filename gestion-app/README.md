@@ -10,6 +10,16 @@ Adresse : https://ad-luxe.ma/gestion-app/ (non indexée par Google : `noindex` +
 - `manifest.webmanifest`, icônes PNG/SVG, `logo.svg` : installation sur l'écran d'accueil du téléphone.
 - `sw.js` : fonctionne hors connexion. Change la valeur `CACHE` à chaque mise à jour pour que les appareils prennent la nouvelle version.
 - Le catalogue des articles est lu depuis `/assets/products/nouvelle-collection/catalog.json` (le même que le site).
+- `articles.html`, `articles.js`, `articles.css` : **Articles du site** (menu « Site internet »). Ajouter / modifier un article avec ses photos par couleur, ses tailles et son stock, puis **Publier sur le site**.
+
+## Articles du site
+
+- Chaque article : nom, prix, catégorie, description, tailles, et pour chaque couleur ses photos (la première est la photo principale) et son stock par taille.
+- Stock à 0 = taille épuisée : elle s'affiche avec ❌ sur la fiche produit et ne peut pas être choisie. Toutes les tailles à 0 = couleur épuisée (❌).
+- Le bouton **Stock** de la liste permet de changer les quantités rapidement.
+- **Publier** envoie en une fois les nouvelles photos (réduites à 1200 px) et le catalogue sur GitHub (dépôt `ADIL0804/AD_LUXE`, branche `main`). Le site se met à jour tout seul quelques minutes après.
+- Pour publier, il faut une clé GitHub *fine-grained* créée sur github.com (Settings → Developer settings → Fine-grained tokens), limitée au dépôt `ADIL0804/AD_LUXE`, permission **Contents : Read and write**. Elle se colle dans ⚙︎ et reste sur l'appareil. Sans clé, la page est en lecture seule.
+- Le stock de cette page (site) n'est pas relié au stock de l'app de gestion : ce sont deux listes séparées pour l'instant.
 
 ## Données
 
