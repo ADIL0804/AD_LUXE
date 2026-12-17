@@ -186,7 +186,8 @@
   }
 
   function waMessage() {
-    const lines = [canOrder() ? `Bonjour AD_LUXE, je souhaite commander : ${p.name}.` : `Bonjour AD_LUXE, prévenez-moi quand cet article revient : ${p.name}.`, "", `Couleur : ${variant.color}`];
+    const out = !C().colorAvailable(variant) || (hasSizes() && size && !C().sizeAvailable(variant, size));
+    const lines = [!out ? `Bonjour AD_LUXE, je souhaite commander : ${p.name}.` : `Bonjour AD_LUXE, prévenez-moi quand cet article revient : ${p.name}.`, "", `Couleur : ${variant.color}`];
     if (hasSizes()) lines.push(`Taille : ${size || "À préciser"}`);
     lines.push(`Prix : ${p.price} DH`, `Lien : ${SITE}/produit.html?id=${encodeURIComponent(p.id)}`, "", "Nom : ", "Ville : ", "Adresse : ", "Téléphone : ");
     return lines.join("\n");
