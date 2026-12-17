@@ -356,6 +356,12 @@ html.dark .chart text{fill:#a3949a}html.dark .bartrack{background:#2a2125}
 .btn.icon svg{width:17px;height:17px}
 .app-version{color:var(--muted);font-size:12px;margin-top:14px;text-align:center}
 @media(max-width:680px){.page-toolbar>div>h2{display:none}.page-toolbar{margin-bottom:12px}}
+
+.sg-field{padding:13px 14px;border-radius:13px;font-size:15px}
+.sg-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sg-link{border:0;background:none;color:var(--wine);font-weight:600;font-size:13.5px;padding:4px 0;cursor:pointer}
+.sg-msg.ok{color:var(--green)!important}
+html.dark .sg-link{color:#f3a3b5}
 </style>
 </head>
 <body>
@@ -378,12 +384,13 @@ html.dark .chart text{fill:#a3949a}html.dark .bartrack{background:#2a2125}
 <div class="modal-back" id="modalBack" role="dialog" aria-modal="true"><div class="modal" id="modalBox"><div class="modal-head"><h3 id="modalTitle"></h3><button class="close" id="modalClose" aria-label="Fermer">×</button></div><div id="modalBody"></div></div></div>
 <div class="modal-back" id="askBack" style="z-index:35"><div class="modal" style="width:min(420px,100%)"><p id="askMsg" style="white-space:pre-line;margin:4px 0 18px;font-size:15px"></p><div class="modal-actions"><button type="button" class="btn" id="askNo">Annuler</button><button type="button" class="btn danger-solid" id="askOk">Confirmer</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="firebase-config.js"></script>
 <script>
 (()=>{
 'use strict';
 /* ============ Données (même clé et même format que la version précédente) ============ */
 const KEY='adluxe-gestion-v1', SAFETY='adluxe-gestion-safety-v1';
-const APP_VERSION='2026.12.17';
+const APP_VERSION='2026.12.17b';
 const IN_ART=!!(window.claude&&typeof window.claude.use==='function');
 const ASSET_BASE=IN_ART?'./':'/';
 const DEFAULT_SETTINGS={shopName:'AD LUXE',phone:'0644162453',instagram:'@ad_luxe.ma',website:'ad-luxe.ma',address:'',ticketFooter:'Merci de votre visite 💛',defaultAlert:2,feeCasa:20,feeOther:35,monthlyGoal:0,lastBackup:null};
@@ -543,7 +550,50 @@ async function syncNow(){if(!cloud)return;if(syncing){again=true;return}syncing=
 let i=0;const worker=async()=>{while(i<jobs.length){const job=jobs[i++];for(let t=0;t<4;t++){try{await job();break}catch(e){if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded'||e.code==='revoked')){failed=true;if(e.code==='quota_exceeded')toast('Espace de stockage plein.');break}await new Promise(r=>setTimeout(r,600*(t+1)+Math.random()*400));if(t===3)failed=true}}}};await Promise.all([worker(),worker(),worker(),worker()])}while(again)}finally{syncing=false;setSync(failed?'err':'ok')}}
 function reconcile(arr,docs,col){const byId=new Map(arr.map(x=>[x.id,x])),seen=new Set();docs.forEach(d=>{const body=d.data();if(!body)return;const id=body.id||d.id;seen.add(id);synced.set(`shop/main/${col}/${d.id}`,JSON.stringify(body));const cur=byId.get(id);if(cur){for(const k of Object.keys(cur))if(!(k in body))delete cur[k];Object.assign(cur,JSON.parse(JSON.stringify(body)))}else arr.push(JSON.parse(JSON.stringify(body)))});for(let i=arr.length-1;i>=0;i--){const x=arr[i],path=`shop/main/${col}/${x.id}`;if(!seen.has(x.id)&&synced.has(path)){arr.splice(i,1);synced.delete(path)}}}
 let rq=0;function later(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
-async function startCloud(){if(!IN_ART)return false;try{dl=await claude.use('downloads')}catch{}let c=null;try{c=await claude.use('db')}catch{}if(!c)return false;cloud=c;setSync('busy');
+/* ============ Connexion Firebase (app hébergée hors Claude) ============ */
+const FB_CFG=(()=>{try{const c=!IN_ART&&window.ADLUXE_FIREBASE;return c&&c.apiKey&&c.projectId?c:null}catch{return null}})();
+const FB_DIR='vendor/firebase-13.5.1/';
+function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej(new Error('script '+src));document.head.appendChild(el)})}
+const FB_ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/invalid-login-credentials':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'E-mail ou mot de passe incorrect.','auth/invalid-email':'Adresse e-mail invalide.','auth/missing-email':'Entrez votre e-mail.','auth/missing-password':'Entrez le mot de passe.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail : connectez-vous.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/too-many-requests':'Trop d’essais. Réessayez dans quelques minutes.','auth/network-request-failed':'Pas de connexion internet. Réessayez.','auth/operation-not-allowed':'La connexion par e-mail n’est pas activée dans Firebase.','auth/user-disabled':'Ce compte est désactivé.'};
+const fbMsg=e=>FB_ERR[e&&e.code]||'Opération impossible. Réessayez.';
+function fbWrap(fs){const map={'invalid-argument':'invalid_arg','resource-exhausted':'quota_exceeded','permission-denied':'permission_denied'};
+ const fix=e=>{if(e&&map[e.code]){const x=new Error(e.message);x.code=map[e.code];return x}return e};
+ const ref=r=>({get:()=>r.get().catch(e=>{throw fix(e)}),set:(d,o)=>(o?r.set(d,o):r.set(d)).catch(e=>{throw fix(e)}),update:d=>r.update(d).catch(e=>{throw fix(e)}),delete:()=>r.delete().catch(e=>{throw fix(e)}),onSnapshot:(n,er)=>r.onSnapshot({includeMetadataChanges:true},n,er)});
+ return{collection:p=>ref(fs.collection(p)),doc:p=>ref(fs.doc(p))}}
+async function fbConnect(){try{
+ if(!window.firebase)await loadScript(FB_DIR+'firebase-app-compat.js');
+ await Promise.all([loadScript(FB_DIR+'firebase-auth-compat.js'),loadScript(FB_DIR+'firebase-firestore-compat.js')]);
+ if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
+ const fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch{}
+ try{await fs.enablePersistence({synchronizeTabs:true})}catch{}
+ let u=await new Promise(res=>{const un=firebase.auth().onAuthStateChanged(x=>{un();res(x)})});
+ if(!u)u=await fbLogin('login');
+ firebase.auth().onAuthStateChanged(x=>{if(!x)location.reload()});
+ return fbWrap(fs)}catch(e){try{console.warn(e)}catch{}setTimeout(()=>toast('Connexion en ligne impossible : les données restent sur cet appareil.'),900);return null}}
+function fbLogin(mode){return new Promise(res=>{const show=m=>{const create=m==='create',reset=m==='reset';
+ const g=gate(`<span class="sg-kicker">${greetNow()}</span><h2>${create?'Créer mon <em>compte</em>':reset?'Mot de passe <em>oublié</em>':'Connexion <em>boutique</em>'}</h2><p>${create?'Chaque personne de l’équipe a son propre compte. Le tout premier compte devient l’administrateur ; les suivants attendent son accord.':reset?'Entrez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.':'Connectez-vous avec votre e-mail et votre mot de passe. Les données sont les mêmes sur le téléphone et le PC.'}</p><form id="fbForm" novalidate>${create?'<input class="form-control sg-field" name="n" required placeholder="Prénom et nom" autocomplete="name">':''}<input class="form-control sg-field" name="e" type="email" required placeholder="E-mail" autocomplete="email" inputmode="email">${reset?'':`<input class="form-control sg-field" name="p" type="password" required placeholder="Mot de passe${create?' (6 caractères min.)':''}" autocomplete="${create?'new-password':'current-password'}">`}${create?'<input class="form-control sg-field" name="p2" type="password" required placeholder="Confirmer le mot de passe" autocomplete="new-password">':''}<p class="sg-msg"></p><button class="btn primary">${create?'Créer mon compte':reset?'Envoyer le lien':'Se connecter'}</button></form><div class="sg-links">${m==='login'?'<button type="button" class="sg-link" data-m="create">Créer un compte</button><button type="button" class="sg-link" data-m="reset">Mot de passe oublié ?</button>':'<button type="button" class="sg-link" data-m="login">← Retour à la connexion</button>'}</div>`);
+ g.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>show(b.dataset.m));
+ const f=g.querySelector('form'),msg=f.querySelector('.sg-msg'),btn=f.querySelector('button'),F=k=>f.querySelector('[name="'+k+'"]'),val=k=>(F(k)?F(k).value:'');setTimeout(()=>(F('n')||F('e')).focus(),60);
+ f.onsubmit=async e=>{e.preventDefault();msg.textContent='';msg.classList.remove('ok');const em=val('e').trim();
+  if(create&&!val('n').trim()){msg.textContent='Entrez votre prénom et nom.';return}
+  if(!em){msg.textContent='Entrez votre e-mail.';return}
+  if(!reset&&!val('p')){msg.textContent='Entrez le mot de passe.';return}
+  if(create&&val('p').length<6){msg.textContent='Mot de passe trop court (6 caractères minimum).';return}
+  if(create&&val('p')!==val('p2')){msg.textContent='Les deux mots de passe ne sont pas identiques.';return}
+  btn.disabled=true;const au=firebase.auth();
+  try{if(reset){await au.sendPasswordResetEmail(em);msg.classList.add('ok');msg.textContent='Si un compte existe avec cet e-mail, un lien vient d’être envoyé (pensez aux spams).';btn.disabled=false;return}
+   const cred=create?await au.createUserWithEmailAndPassword(em,val('p')):await au.signInWithEmailAndPassword(em,val('p'));
+   if(create){try{await cred.user.updateProfile({displayName:val('n').trim()})}catch{}}
+   res(cred.user)}catch(err){msg.textContent=fbMsg(err);btn.disabled=false}}};
+ show(mode||'login')})}
+const fbUser={async me(){const u=firebase.auth().currentUser;if(!u)return{};const fs=firebase.firestore();let owner=null;
+ try{const o=await fs.doc('config/owner').get();owner=o.exists?o.data().uid:null}catch{}
+ if(!owner){try{await fs.doc('config/owner').set({uid:u.uid,at:new Date().toISOString()});owner=u.uid}catch{try{const o=await fs.doc('config/owner').get({source:'server'});owner=o.exists?o.data().uid:null}catch{}}}
+ const name=u.displayName||(u.email||'').split('@')[0];try{await fs.doc('profiles/'+u.uid).set({name,email:u.email||''},{merge:true})}catch{}
+ return{id:u.uid,name,isOwner:owner===u.uid}},
+ async profiles(ids){const fs=firebase.firestore(),out={};await Promise.all(ids.map(async id=>{try{const d=await fs.doc('profiles/'+id).get();if(d.exists)out[id]=d.data()}catch{}}));return out}};
+function fbAccountPanel(){if(!FB_CFG)return '';const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!cloud||!u)return `<section class="panel mt"><div class="panel-head"><div><h3>Compte en ligne</h3><p>La connexion en ligne n’a pas pu démarrer : les données restent sur cet appareil.</p></div><button class="btn" onclick="location.reload()">Réessayer</button></div></section>`;return `<section class="panel mt"><div class="panel-head"><div><h3>Compte en ligne</h3><p>Connecté : <b>${esc(u.email||'')}</b>. Données synchronisées entre tous les appareils de l’équipe.</p></div><button class="btn" onclick="A.fbLogout()">Se déconnecter</button></div></section>`}
+async function startCloud(){let c=null;if(IN_ART){try{dl=await claude.use('downloads')}catch{}try{c=await claude.use('db')}catch{}}else if(FB_CFG){c=await fbConnect()}if(!c)return false;cloud=c;setSync('busy');
 const firsts=[];const watch=(ref,fn)=>firsts.push(new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};setTimeout(fin,10000);ref.onSnapshot(snap=>{fn(snap);if(!snap.metadata.fromCache)fin();later()},e=>{fin();setSync('err')})}));
 COLS.forEach(col=>watch(cloud.collection('shop/main/'+col),snap=>{reconcile(db[col],snap.docs,col)}));
 watch(cloud.doc('shop/main'),snap=>{const d=snap.exists&&snap.data();if(d){synced.set('shop/main',JSON.stringify(d));db.settings=Object.assign({...DEFAULT_SETTINGS},d.settings||{});db.cashMonths=Object.assign({},d.cashMonths||{});db.cash=d.cash||null}});
@@ -636,7 +686,7 @@ return `<div class="page-toolbar"><div><h2>Réglages & sauvegarde</h2><div class
 <div class="grid2 even" style="margin-top:0"><section class="panel"><div class="panel-head"><div><h3>Informations de la boutique</h3><p>Utilisées sur les tickets et messages WhatsApp.</p></div></div><form id="shopForm" onsubmit="event.preventDefault();A.saveShop(this)"><div class="formgrid"><label>Nom de la boutique<input class="form-control" name="shopName" value="${esc(s.shopName)}" required></label><label>Téléphone / WhatsApp<input class="form-control" name="phone" value="${esc(s.phone)}" inputmode="tel"></label><label>Instagram<input class="form-control" name="instagram" value="${esc(s.instagram)}"></label><label>Site web<input class="form-control" name="website" value="${esc(s.website)}"></label><label class="full">Adresse <span class="hint">(facultatif)</span><input class="form-control" name="address" value="${esc(s.address)}"></label><label class="full">Message en bas du ticket<input class="form-control" name="ticketFooter" value="${esc(s.ticketFooter)}"></label><label>Seuil d’alerte par défaut<input class="form-control" type="number" min="0" name="defaultAlert" value="${Number(s.defaultAlert)||0}"></label><label>Livraison Casablanca (DH)<input class="form-control" type="number" min="0" name="feeCasa" value="${Number(s.feeCasa??20)}"></label><label>Livraison autres villes (DH)<input class="form-control" type="number" min="0" name="feeOther" value="${Number(s.feeOther??35)}"></label><label class="full">Objectif de ventes du mois (DH) <span class="hint">(0 = pas d’objectif)</span><input class="form-control" type="number" min="0" step="100" name="monthlyGoal" value="${Number(s.monthlyGoal)||0}"></label></div><div class="modal-actions" style="justify-content:flex-start"><button class="btn primary">Enregistrer</button></div></form></section>
 <section class="panel"><div class="panel-head"><div><h3>Sauvegarder ou restaurer</h3><p>${s.lastBackup?'Dernière sauvegarde : '+new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(s.lastBackup)):'Aucune sauvegarde téléchargée pour l’instant.'}</p></div></div><div class="btnrow"><button class="btn primary" onclick="A.backup()">${I.down} Télécharger ma sauvegarde</button><label class="btn" style="cursor:pointer;display:inline-flex">${I.upload} Restaurer une sauvegarde<input class="fileinput" type="file" accept="application/json,.json" onchange="A.restore(event)"></label>${hasSafety&&!cloud?'<button class="btn soft" onclick="A.restorePrevious()">'+I.undo+' Données précédentes</button>':''}</div><div class="notice">${cloud?'Les données sont enregistrées en ligne et synchronisées entre ton téléphone et ton PC':'Les données sont stockées dans ce navigateur'} (${(size/1024).toFixed(0)} Ko) : ${db.products.length} variantes, ${db.sales.length} lignes de vente, ${db.expenses.length} dépenses. Pour changer d’appareil, télécharge la sauvegarde puis restaure-la sur l’autre appareil.</div>
 ${IN_ART?'':`<div class="panel-head" style="margin-top:18px"><div><h3>Installer l’application</h3><p>${isStandalone()?'L’app AD LUXE est installée sur cet appareil.':'Ouvre AD LUXE en plein écran avec son logo, comme une vraie app.'}</p></div><button class="btn soft" id="installAppBtn" onclick="A.installApp()" style="${installPrompt&&!isStandalone()?'':'display:none'}">${I.phone} Installer</button></div>${isStandalone()?'':installSteps()}`}</section></div>
-${backupPanel()}<section class="panel mt"><div class="panel-head"><div><h3>Affichage</h3><p>Mode sombre pour travailler le soir.</p></div><button class="btn" onclick="A.toggleDark();render()">${document.documentElement.classList.contains('dark')?I.sun+' Mode clair':I.moon+' Mode sombre'}</button></div></section><section class="panel mt"><div class="panel-head"><div><h3>Historique des modifications</h3><p>Ventes, retours, réceptions, corrections et suppressions.</p></div></div><div class="filters"><input id="logSearch" class="search" placeholder="Filtrer l’historique…" value="${esc(ui.logQ)}" oninput="A.ui('logQ',this.value)"></div>${events.length?`<div class="table-wrap"><table><thead><tr><th>Date et heure</th><th>Action</th><th>Détail</th></tr></thead><tbody>${events.map(x=>`<tr><td>${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(x.created))}</td><td><span class="pill ${/supprim|effac/i.test(x.action)?'out':''}">${esc(x.action)}</span></td><td style="white-space:normal">${esc(x.detail)}</td></tr>`).join('')}</tbody></table></div>`:empty('Aucune modification enregistrée','Les nouvelles opérations apparaîtront ici.')}</section>
+${fbAccountPanel()}${backupPanel()}<section class="panel mt"><div class="panel-head"><div><h3>Affichage</h3><p>Mode sombre pour travailler le soir.</p></div><button class="btn" onclick="A.toggleDark();render()">${document.documentElement.classList.contains('dark')?I.sun+' Mode clair':I.moon+' Mode sombre'}</button></div></section><section class="panel mt"><div class="panel-head"><div><h3>Historique des modifications</h3><p>Ventes, retours, réceptions, corrections et suppressions.</p></div></div><div class="filters"><input id="logSearch" class="search" placeholder="Filtrer l’historique…" value="${esc(ui.logQ)}" oninput="A.ui('logQ',this.value)"></div>${events.length?`<div class="table-wrap"><table><thead><tr><th>Date et heure</th><th>Action</th><th>Détail</th></tr></thead><tbody>${events.map(x=>`<tr><td>${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(x.created))}</td><td><span class="pill ${/supprim|effac/i.test(x.action)?'out':''}">${esc(x.action)}</span></td><td style="white-space:normal">${esc(x.detail)}</td></tr>`).join('')}</tbody></table></div>`:empty('Aucune modification enregistrée','Les nouvelles opérations apparaîtront ici.')}</section>
 <section class="panel mt"><div class="panel-head"><div><h3>Départ à zéro</h3><p>Effacer les données enregistrées sur cet appareil.</p></div></div><div class="danger-zone"><button class="btn danger" onclick="A.clearAll()">Effacer les données de la boutique</button><span class="hint">Une copie de secours est conservée sur cet appareil.</span></div></section><p class="app-version">AD LUXE Gestion · version ${APP_VERSION}</p>`}
 
 /* ============ Modale ============ */
@@ -745,7 +795,7 @@ A.clearAll=async ()=>{if(!await ask('Effacer toutes les données de la boutique 
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=document.getElementById('installAppBtn');if(b)b.style.display='inline-flex'});
 const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch{return false}};
-function installSteps(){return `<ol class="install-steps"><li><b>iPhone / iPad :</b> ouvre <b>ad-luxe.ma/gestion-app</b> dans <b>Safari</b>, touche <b>Partager</b> puis <b>« Sur l’écran d’accueil »</b> et <b>Ajouter</b>.</li><li><b>PC (Chrome ou Edge) :</b> clique sur l’icône <b>Installer</b> à droite de la barre d’adresse, ou sur le bouton Installer ci-dessus.</li><li><b>Android (Chrome) :</b> menu <b>⋮</b> puis <b>« Installer l’application »</b>.</li></ol><div class="hint">Tant que la synchronisation n’est pas activée, chaque appareil garde ses propres données : utilise la sauvegarde pour passer de l’un à l’autre.</div>`}
+function installSteps(){return `<ol class="install-steps"><li><b>iPhone / iPad :</b> ouvre <b>ad-luxe.ma/gestion-app</b> dans <b>Safari</b>, touche <b>Partager</b> puis <b>« Sur l’écran d’accueil »</b> et <b>Ajouter</b>.</li><li><b>PC (Chrome ou Edge) :</b> clique sur l’icône <b>Installer</b> à droite de la barre d’adresse, ou sur le bouton Installer ci-dessus.</li><li><b>Android (Chrome) :</b> menu <b>⋮</b> puis <b>« Installer l’application »</b>.</li></ol><div class="hint">${cloud?'Connecte-toi avec ton compte sur chaque appareil : les données sont les mêmes partout.':'Tant que la synchronisation n’est pas activée, chaque appareil garde ses propres données : utilise la sauvegarde pour passer de l’un à l’autre.'}</div>`}
 A.dismissInstall=()=>{try{localStorage.setItem('adluxe-install-tip','1')}catch{}const n=document.getElementById('installTip');if(n)n.remove()};
 A.installApp=async()=>{if(!installPrompt){setPage('settings');toast('Suis les étapes « Installer l’application » dans Réglages.');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;render()};
 if(!IN_ART&&navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}
@@ -1110,7 +1160,7 @@ async function decide(first){const r=myRole();
  if(secFails<5&&!idle()&&LS.get('uid')===secUid)return first?welcome(()=>unlock(),'Entrer'):unlock();
  first?welcome(()=>showLock(),'Entrer'):showLock()}
 async function secGate(){
- try{secUser=await claude.use('user')}catch{}
+ if(IN_ART){try{secUser=await claude.use('user')}catch{}}else if(FB_CFG&&cloud)secUser=fbUser;
  if(!secUser)return;
  const w=await secUser.me();secUid=w.id;secOwner=!!w.isOwner;me.name=w.name||'';
  if(!secUid)return;
@@ -1143,9 +1193,10 @@ A.setRole=async(id,r)=>{try{await cloud.doc('members/'+id).update({role:r});audi
 A.toggleMember=async id=>{const m=members[id];if(!m)return;try{await cloud.doc('members/'+id).update({active:m.active===false});audit(m.active===false?'Accès débloqué':'Accès bloqué',nameOf(id));persist()}catch{toast('Modification impossible.')}};
 A.resetCode=async id=>{try{await cloud.doc('members/'+id).update({resetCode:true});toast('La personne choisira un nouveau code à sa prochaine ouverture.')}catch{toast('Modification impossible.')}};
 
+A.fbLogout=async()=>{if(!await ask('Se déconnecter de cet appareil ? Les données restent en ligne.','Se déconnecter',false))return;try{LS.del('uid')}catch{}try{await firebase.auth().signOut()}catch{}location.reload()};
 window.A=A;window.setPage=setPage;
 const start=(location.hash||'').slice(1),params=new URLSearchParams(location.search);
-const boot=async()=>{const t0=Date.now();await Promise.race([loadPhotos(),new Promise(r=>setTimeout(r,1500))]);if(IN_ART){const local=JSON.parse(JSON.stringify(db));const hadLocal=local.products.length+local.sales.length>0;db=normalize({});if(await startCloud()){if(!db.products.length&&!db.sales.length&&hadLocal){db=normalize(local);syncNow()}}else{db=local}}if(IN_ART&&cloud)await secGate();setPage(titles[start]?start:'home');setTimeout(()=>{try{autoTasks()}catch{}},2500);const sp=document.getElementById('splash');setTimeout(()=>{sp.classList.add('gone');setTimeout(()=>sp.remove(),500)},Math.max(0,650-(Date.now()-t0)));if(params.get('action')==='sale')setTimeout(()=>A.openSale(),300)};boot();
+const boot=async()=>{const t0=Date.now();await Promise.race([loadPhotos(),new Promise(r=>setTimeout(r,1500))]);if(IN_ART||FB_CFG){const local=JSON.parse(JSON.stringify(db));const hadLocal=local.products.length+local.sales.length>0;db=normalize({});if(await startCloud()){if(!db.products.length&&!db.sales.length&&hadLocal){db=normalize(local);syncNow()}}else{db=local}}if((IN_ART||FB_CFG)&&cloud)await secGate();setPage(titles[start]?start:'home');setTimeout(()=>{try{autoTasks()}catch{}},2500);const sp=document.getElementById('splash');setTimeout(()=>{sp.classList.add('gone');setTimeout(()=>sp.remove(),500)},Math.max(0,650-(Date.now()-t0)));if(params.get('action')==='sale')setTimeout(()=>A.openSale(),300)};boot();
 })();
 </script>
 </body>

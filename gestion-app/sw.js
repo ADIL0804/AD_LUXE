@@ -1,9 +1,10 @@
 // Service worker de l'app de gestion AD_LUXE : garde l'app disponible hors connexion.
 // Changer CACHE à chaque mise à jour de l'app pour que les téléphones prennent la nouvelle version.
-const CACHE = 'adluxe-gestion-v5';
+const CACHE = 'adluxe-gestion-v6';
 const FILES = [
   './',
   './index.html',
+  './firebase-config.js',
   './manifest.webmanifest',
   './icon.svg',
   './logo.svg',
@@ -31,8 +32,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Ne gérer que les fichiers du site lui-même (pas les polices Google, etc.).
   if (url.origin !== self.location.origin) return;
-  // Pages et catalogue : réseau d'abord (toujours la dernière version), cache si hors ligne.
-  const fresh = req.mode === 'navigate' || url.pathname.endsWith('.json') || url.pathname.endsWith('/index.html');
+  // Pages, catalogue et configuration Firebase : réseau d'abord (toujours la dernière version), cache si hors ligne.
+  const fresh = req.mode === 'navigate' || url.pathname.endsWith('.json') || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/firebase-config.js');
   if (fresh) {
     e.respondWith(
       fetch(req)

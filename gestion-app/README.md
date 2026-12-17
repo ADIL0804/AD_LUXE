@@ -9,17 +9,34 @@ Adresse : https://ad-luxe.ma/gestion-app/ (non indexée par Google : `noindex` +
 - `index.html` : toute l'application (interface, style et logique).
 - `manifest.webmanifest`, icônes PNG/SVG, `logo.svg` : installation sur l'écran d'accueil du téléphone.
 - `sw.js` : fonctionne hors connexion. Change la valeur `CACHE` à chaque mise à jour pour que les appareils prennent la nouvelle version.
+- `firebase-config.js`, `firestore.rules`, `vendor/` : connexion en ligne (voir plus bas).
 - Le catalogue des articles est lu depuis `/assets/products/nouvelle-collection/catalog.json` (le même que le site).
 
 ## Données
 
-Hébergée sur le site (hors de Claude), l'app enregistre les données **dans le navigateur de l'appareil** (stockage local, même clé `adluxe-gestion-v1` que l'ancienne version : les données déjà saisies sur un appareil sont reprises).
+Sans configuration Firebase, l'app hébergée enregistre les données **dans le navigateur de l'appareil** (clé `adluxe-gestion-v1`, la même que l'ancienne version).
 
-- Rien n'est envoyé à GitHub ni à un serveur.
-- Pas de synchronisation automatique entre téléphone et PC dans cette version hébergée : utilise **Réglages & sauvegarde** pour télécharger une sauvegarde JSON et la restaurer sur l'autre appareil.
-- La connexion par code personnel, l'équipe (rôles admin / gérant / vendeur) et la synchronisation en direct ne fonctionnent que lorsque l'app est ouverte dans Claude, car elles utilisent la base de données et les comptes de Claude.
+Avec Firebase (voir plus bas), chaque personne se connecte avec **son e-mail et son mot de passe**, et les données sont **synchronisées en direct** entre téléphone et PC. Le code personnel sert ensuite à déverrouiller l'app après une pause.
 
-Pour avoir la connexion par utilisateur et la synchronisation sur tous les appareils en dehors de Claude, il faut brancher l'app sur un service de base de données avec comptes (par exemple Firebase ou Supabase, à ton nom) : c'est une étape à part.
+Ouverte dans Claude, l'app utilise toujours la base de données et les comptes de Claude.
+
+## Connexion et synchronisation (Firebase)
+
+Fichiers :
+- `firebase-config.js` : `window.ADLUXE_FIREBASE = null` tant que Firebase n'est pas branché. On y colle la configuration Web du projet Firebase (ce n'est pas un mot de passe : elle est faite pour être dans le site, la sécurité vient des règles).
+- `firestore.rules` : règles de sécurité à copier dans Firebase → Firestore → Règles.
+- `vendor/firebase-13.5.1/` : le SDK Firebase, chargé seulement quand la configuration est remplie.
+
+Mise en route :
+1. Créer le projet Firebase, activer **Authentication → E-mail/Mot de passe**, créer la base **Firestore** (mode production) et enregistrer une **application Web**.
+2. Firestore → **Règles** : remplacer le texte par celui de `firestore.rules`, puis **Publier**.
+3. Sur GitHub, modifier `gestion-app/firebase-config.js` : remplacer `null` par l'objet `{ apiKey: …, … }` donné par Firebase, puis valider (« Commit changes »).
+4. Ouvrir https://ad-luxe.ma/gestion-app/ et **créer tout de suite le compte du propriétaire** : le premier compte devient l'administrateur, et cela ne change plus.
+5. Les autres personnes créent leur compte depuis l'app, puis l'administrateur les accepte dans **Équipe & sécurité** (rôle admin, gérant ou vendeur).
+
+Le premier appareil qui se connecte envoie ses données déjà saisies dans la base en ligne, si la base est encore vide.
+
+Plan gratuit Spark : sans carte bancaire, 1 Gio de données Firestore, 50 000 lectures et 20 000 écritures par jour (tarifs Firebase relevés le 17 décembre 2026).
 
 ## Installer l'app
 

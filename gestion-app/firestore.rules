@@ -1,0 +1,49 @@
+rules_version = '2';
+// Règles de sécurité Firestore pour AD LUXE Gestion.
+// À copier dans Firebase → Firestore → Règles, puis « Publier ».
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownerPath() { return /databases/$(database)/documents/config/owner; }
+    function memberPath() { return /databases/$(database)/documents/members/$(request.auth.uid); }
+    function isOwner() { return signedIn() && exists(ownerPath()) && get(ownerPath()).data.uid == request.auth.uid; }
+    function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active != false; }
+    function staff() { return isOwner() || isMember(); }
+    function isAdmin() { return isOwner() || (isMember() && get(memberPath()).data.role == 'admin'); }
+
+    // Le premier compte connecté devient le propriétaire, et cela ne peut plus changer.
+    match /config/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // Nom affiché de chaque personne.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    // Demandes d'accès : chaque personne crée la sienne, l'administrateur les traite.
+    match /requests/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // Équipe et rôles : seul l'administrateur les change.
+    match /members/{uid} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resetCode'])
+        && request.resource.data.resetCode == false);
+    }
+    // Code personnel de déverrouillage : visible seulement par la personne elle-même.
+    match /data/users/{uid}/{rest=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    // Données de la boutique, photos et sauvegardes : équipe acceptée seulement.
+    match /shop/{rest=**} { allow read, write: if staff(); }
+    match /photos/{id} { allow read, write: if staff(); }
+    match /backups/{id} { allow read, write: if staff(); }
+    match /backupParts/{id} { allow read, write: if staff(); }
+  }
+}
