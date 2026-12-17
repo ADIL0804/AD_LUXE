@@ -1,5 +1,6 @@
 :root{--wine:#85051b;--wine-dark:#5f0312;--wine-soft:#f9e9ec;--gold:#c9a46a;--bg:#f7f5f4;--card:#fff;--ink:#231a1e;--muted:#7a6d72;--line:#ebe4e7;--ok:#2f6b45;--out:#a3293f;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}
 h1{font-size:1.6rem}h2{font-size:1.15rem}
