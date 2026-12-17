@@ -170,6 +170,25 @@ def main() -> int:
     if "Votre couleur seront ajoutées" in product_js:
         fail(errors, "La faute 'Votre couleur seront ajoutées' est encore présente")
 
+    app_dir = ROOT / "gestion-app"
+    app_index = app_dir / "index.html"
+    if not app_index.exists():
+        fail(errors, "gestion-app/index.html absent")
+    else:
+        app_parser = parse_page(app_index, errors)
+        for reference in app_parser.references:
+            if urlparse(reference).scheme or reference.startswith(("#", "data:", "javascript:")) or "${" in reference:
+                continue
+            if not (app_dir / urlparse(reference).path).exists():
+                fail(errors, f"Fichier absent pour l'app de gestion: gestion-app/{reference}")
+        try:
+            manifest = json.loads((app_dir / "manifest.webmanifest").read_text(encoding="utf-8"))
+            for icon in manifest.get("icons", []):
+                if not (app_dir / icon.get("src", "")).exists():
+                    fail(errors, f"Icône du manifest absente: gestion-app/{icon.get('src')}")
+        except (OSError, json.JSONDecodeError) as exc:
+            fail(errors, f"gestion-app/manifest.webmanifest invalide: {exc}")
+
     if errors:
         print("ÉCHEC — problèmes détectés:")
         for error in errors:
