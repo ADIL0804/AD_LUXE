@@ -20,3 +20,15 @@ Hébergée sur le site (hors de Claude), l'app enregistre les données **dans le
 - La connexion par code personnel, l'équipe (rôles admin / gérant / vendeur) et la synchronisation en direct ne fonctionnent que lorsque l'app est ouverte dans Claude, car elles utilisent la base de données et les comptes de Claude.
 
 Pour avoir la connexion par utilisateur et la synchronisation sur tous les appareils en dehors de Claude, il faut brancher l'app sur un service de base de données avec comptes (par exemple Firebase ou Supabase, à ton nom) : c'est une étape à part.
+
+## Installer l'app
+
+- **iPhone / iPad** : ouvrir https://ad-luxe.ma/gestion-app/ dans **Safari** → **Partager** → **Sur l'écran d'accueil** → **Ajouter**.
+- **PC (Chrome ou Edge)** : icône **Installer** à droite de la barre d'adresse (ou bouton Installer dans Réglages).
+- **Android (Chrome)** : menu ⋮ → **Installer l'application**.
+
+L'app s'ouvre alors en plein écran avec le nom et le logo AD LUXE. Les étapes sont aussi dans **Réglages & sauvegarde → Installer l'application**, et un rappel s'affiche sur l'accueil tant que l'app n'est pas installée.
+
+## Version
+
+Le numéro de version (`APP_VERSION` dans `index.html`) s'affiche en bas des Réglages. À chaque mise à jour : changer `APP_VERSION` et `CACHE` dans `sw.js`.

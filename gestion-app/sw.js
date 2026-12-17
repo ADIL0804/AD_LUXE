@@ -1,6 +1,6 @@
 // Service worker de l'app de gestion AD_LUXE : garde l'app disponible hors connexion.
 // Changer CACHE à chaque mise à jour de l'app pour que les téléphones prennent la nouvelle version.
-const CACHE = 'adluxe-gestion-v4';
+const CACHE = 'adluxe-gestion-v5';
 const FILES = [
   './',
   './index.html',
