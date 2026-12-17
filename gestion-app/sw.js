@@ -1,6 +1,6 @@
 // Service worker de l'app de gestion AD_LUXE : garde l'app disponible hors connexion.
 // Changer CACHE à chaque mise à jour de l'app pour que les téléphones prennent la nouvelle version.
-const CACHE = 'adluxe-gestion-v10';
+const CACHE = 'adluxe-gestion-v12';
 const FILES = [
   './',
   './index.html',
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (e) => {
   const fresh = req.mode === 'navigate' || url.pathname.endsWith('.json') || url.pathname.endsWith('/index.html');
   if (fresh) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return r; })
         .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
     );
