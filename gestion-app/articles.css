@@ -54,7 +54,8 @@ input[type=checkbox]{width:20px;height:20px}
 .stockrow label{width:72px;text-align:center}
 .stockrow input{text-align:center}
 .actions{display:flex;justify-content:space-between;gap:.6rem;margin-top:1rem;flex-wrap:wrap}
-.publish-bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px #0000000f}
+.publish-bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px #0000000f}
+#btn-discard{margin-left:auto}
 .publish-bar span{font-size:.9rem;font-weight:600}
 dialog{border:0;border-radius:18px;padding:0;max-width:min(440px,92vw);width:100%}
 dialog::backdrop{background:#0006}

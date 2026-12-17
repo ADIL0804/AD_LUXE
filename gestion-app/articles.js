@@ -25,6 +25,45 @@
     draft: null
   };
 
+  /* ---------- brouillon gardé sur l'appareil ----------
+     Tout ce qui n'est pas encore publié (articles, photos, fiche ouverte) est gardé dans
+     IndexedDB : on peut quitter l'app et revenir sans rien perdre. */
+  const DRAFT_DB = "adluxe-articles", DRAFT_KEY = "draft";
+  let draftDB = null, saveTimer = null;
+  const openDraftDB = () => draftDB || (draftDB = new Promise((res, rej) => {
+    if (!("indexedDB" in window)) return rej(new Error("no idb"));
+    const r = indexedDB.open(DRAFT_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  async function idb(mode, fn) {
+    const d = await openDraftDB();
+    return new Promise((res, rej) => {
+      const tx = d.transaction("kv", mode), st = tx.objectStore("kv");
+      let out; const q = fn(st); if (q) q.onsuccess = () => { out = q.result; };
+      tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  }
+  function editSnapshot() {
+    if ($("#view-edit").hidden || !state.draft) return null;
+    return { editing: state.editing, draft: state.draft, fields: { name: $("#f-name").value, price: $("#f-price").value, old: $("#f-old").value, cat: $("#f-cat").value, desc: $("#f-desc").value, details: $("#f-details").value, sizes: $("#f-sizes").value, active: $("#f-active").checked } };
+  }
+  async function saveLocal() {
+    clearTimeout(saveTimer); saveTimer = null;
+    const edit = editSnapshot();
+    try {
+      if (!state.dirty && !edit) { await idb("readwrite", (st) => st.delete(DRAFT_KEY)); return true; }
+      await idb("readwrite", (st) => st.put({ savedAt: Date.now(), dirty: state.dirty, items: state.items, remoteSha: state.remoteSha, pending: [...state.pending], edit: edit ? JSON.parse(JSON.stringify(edit)) : null }, DRAFT_KEY));
+      return true;
+    } catch (err) {
+      toast("Attention : le brouillon n’a pas pu être gardé sur cet appareil.");
+      return false;
+    }
+  }
+  const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400); };
+  const readLocal = () => idb("readonly", (st) => st.get(DRAFT_KEY)).catch(() => null);
+
   /* ---------- clé ---------- */
   let sessionToken = "";
   const token = () => sessionToken || (() => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } })();
@@ -53,6 +92,18 @@
   /* ---------- chargement ---------- */
   async function load() {
     status("Chargement…");
+    const saved = await readLocal();
+    if (saved && (saved.dirty || saved.edit)) {
+      state.items = Array.isArray(saved.items) ? saved.items : [];
+      state.remoteSha = saved.remoteSha || null;
+      state.pending = new Map(saved.pending || []);
+      state.previews = new Map([...state.pending].map(([p, b]) => [p, URL.createObjectURL(b)]));
+      state.dirty = !!saved.dirty;
+      renderList();
+      status(`${state.items.length} article(s) · brouillon récupéré, pas encore publié`);
+      if (saved.edit) restoreEdit(saved.edit);
+      return;
+    }
     try {
       if (token()) {
         const f = await gh(`/contents/${CATALOG_PATH}?ref=${BRANCH}`);
@@ -126,13 +177,32 @@
     }));
   }
 
-  function markDirty() { state.dirty = true; $("#publish-bar").hidden = false; $("#pending-text").textContent = state.pending.size ? `Modifications non publiées · ${state.pending.size} photo(s)` : "Modifications non publiées"; }
+  function markDirty() { state.dirty = true; saveSoon(); $("#publish-bar").hidden = false; $("#pending-text").textContent = state.pending.size ? `Modifications non publiées · ${state.pending.size} photo(s)` : "Modifications non publiées"; }
+
+  function restoreEdit(snap) {
+    openEdit(snap.editing, snap.draft);
+    const f = snap.fields || {};
+    $("#f-name").value = f.name ?? ""; $("#f-price").value = f.price ?? ""; $("#f-old").value = f.old ?? "";
+    if (f.cat) $("#f-cat").value = f.cat;
+    $("#f-desc").value = f.desc ?? ""; $("#f-details").value = f.details ?? ""; $("#f-sizes").value = f.sizes ?? "";
+    $("#f-active").checked = f.active !== false;
+    renderColors();
+    toast("Fiche en cours récupérée.");
+  }
+
+  async function discardDraft() {
+    if (!confirm("Effacer les modifications non publiées et revenir au catalogue du site ?")) return;
+    state.pending.clear(); state.previews.clear(); state.dirty = false; state.draft = null;
+    $("#view-edit").hidden = true; $("#view-list").hidden = false;
+    try { await idb("readwrite", (st) => st.delete(DRAFT_KEY)); } catch {}
+    load();
+  }
 
   /* ---------- édition ---------- */
-  function openEdit(i) {
+  function openEdit(i, keepDraft) {
     state.editing = i;
     const src = i >= 0 ? state.items[i] : { name: "", price: "", category: "vestes", description: "", details: [], sizes: ["S", "M", "L", "XL"], variants: [], active: true };
-    state.draft = JSON.parse(JSON.stringify(src));
+    state.draft = keepDraft || JSON.parse(JSON.stringify(src));
     if (!state.draft.variants.length) state.draft.variants.push({ color: "", hex: "#cccccc", images: [], stock: {} });
     state.draft.variants.forEach((v) => { if (!v.images?.length && v.image) v.images = [v.image]; v.images = v.images || []; });
     $("#edit-title").textContent = i >= 0 ? "Modifier l’article" : "Nouvel article";
@@ -198,6 +268,7 @@
           } catch { toast("Une photo n’a pas pu être lue : " + f.name); }
         }
         renderColors();
+        saveSoon();
       });
     });
   }
@@ -240,12 +311,13 @@
       ...($("#f-active").checked ? {} : { active: false })
     };
     if (old) state.items[state.editing] = item; else state.items.unshift(item);
-    markDirty();
+    state.dirty = true;
     closeEdit();
-    toast("Enregistré. Appuyez sur « Publier sur le site » pour le mettre en ligne.");
+    saveLocal();
+    toast("Gardé sur cet appareil. Appuyez sur « Publier sur le site » pour le mettre en ligne.");
   }
 
-  function closeEdit() { $("#view-edit").hidden = true; $("#view-list").hidden = false; renderList(); }
+  function closeEdit() { $("#view-edit").hidden = true; $("#view-list").hidden = false; state.draft = null; renderList(); saveSoon(); }
 
   /* ---------- publication (un seul envoi sur GitHub) ---------- */
   async function publish() {
@@ -278,6 +350,7 @@
       await gh(`/git/refs/heads/${BRANCH}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
       state.pending.clear();
       state.dirty = false;
+      await saveLocal();
       const f = await gh(`/contents/${CATALOG_PATH}?ref=${BRANCH}`).catch(() => null);
       state.remoteSha = f?.sha || null;
       renderList();
@@ -312,7 +385,14 @@
     $("#btn-settings").addEventListener("click", openSettings);
     $("#s-save").addEventListener("click", () => { setToken($("#s-token").value.trim(), $("#s-remember").checked); $("#dlg-settings").close(); if (!state.dirty) load(); else toast("Clé enregistrée."); });
     $("#s-clear").addEventListener("click", () => { setToken("", false); $("#s-token").value = ""; $("#s-state").textContent = "Clé oubliée sur cet appareil."; });
-    addEventListener("beforeunload", (ev) => { if (state.dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+    $("#btn-discard").addEventListener("click", discardDraft);
+    $("#form").addEventListener("input", saveSoon);
+    $("#form").addEventListener("change", saveSoon);
+    $("#colors").addEventListener("click", () => setTimeout(saveSoon, 0));
+    // iPhone : l'app installée ne prévient pas quand on la quitte, on garde tout dès qu'elle passe en arrière-plan
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveLocal(); });
+    addEventListener("pagehide", () => saveLocal());
+    addEventListener("beforeunload", (ev) => { saveLocal(); if (state.dirty) { ev.preventDefault(); ev.returnValue = ""; } });
     load();
   }
 
